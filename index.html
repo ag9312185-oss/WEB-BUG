@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TREX LIGHTx</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#000000;
+  --c1:#0a0a0a;
+  --c2:#111111;
+  --red:#ffffff;
+  --red2:#ffffff;
+  --red3:#333333;
+  --cy:#ffffff;
+  --gr:#00ff00;
+  --or:#ffffff;
+  --pu:#ffffff;
+  --bl:#ffffff;
+  --txt:#e0e0e0;
+  --mut:#666666;
+  --bd:rgba(255,255,255,.08);
+  --nav:58px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;outline:none}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;position:relative}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 20% 0%,rgba(51,51,51,.15) 0%,transparent 50%),
+  radial-gradient(ellipse at 90% 90%,rgba(40,40,40,.08) 0%,transparent 45%),
+  repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,255,255,.005) 3px,rgba(255,255,255,.005) 4px);
+  pointer-events:none;z-index:0}
+.orb{font-family:'Orbitron',sans-serif}
+@keyframes glow{from{text-shadow:0 0 8px var(--red)}to{text-shadow:0 0 28px var(--red2),0 0 55px rgba(255,255,255,.3)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(255,255,255,.25)}50%{box-shadow:0 0 32px rgba(255,255,255,.5)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.1}}
+
+/* SCREENS */
+.scr{display:none;position:fixed;inset:0;z-index:10;flex-direction:column;overflow:hidden}
+.scr.on{display:flex}
+
+/* LOADING */
+#LS{background:var(--bg);align-items:center;justify-content:center;gap:18px}
+.ld-ring{width:88px;height:88px;border-radius:50%;overflow:hidden;border:2.5px solid var(--red);animation:pulse 2s ease-in-out infinite}
+.ld-ring img{width:100%;height:100%;object-fit:cover}
+.ld-title{font-size:16px;font-weight:900;letter-spacing:5px;animation:glow 1.5s ease-in-out infinite alternate;text-align:center;color:var(--red)}
+.ld-bar-bg{width:200px;height:2px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
+.ld-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--red3),var(--red2));box-shadow:0 0 5px var(--red)}
+.ld-st{font-size:8px;letter-spacing:3px;color:var(--mut);text-align:center}
+
+/* OPENING */
+#OS{background:#000;z-index:999}
+#oVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.skip-btn{position:absolute;top:22px;right:16px;background:rgba(0,0,0,.7);border:1px solid var(--red);border-radius:5px;padding:8px 16px;color:var(--red);font-size:10px;font-weight:700;letter-spacing:3px;cursor:pointer;z-index:10;font-family:'Orbitron',sans-serif}
+
+/* LOGIN */
+#LGS{background:var(--bg);align-items:center;justify-content:center;overflow-y:auto;padding:28px 0}
+.lg-wrap{width:90%;max-width:370px;margin:auto}
+.lg-hero{border-radius:16px;overflow:hidden;margin-bottom:16px;position:relative;border:1px solid rgba(255,255,255,.1);box-shadow:0 0 30px rgba(255,255,255,.05)}
+.lg-hero img{width:100%;height:160px;object-fit:cover;display:block;filter:brightness(.3)}
+.lg-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(to top,rgba(0,0,0,.99),transparent)}
+.lg-hero-txt{position:absolute;bottom:12px;left:0;right:0;text-align:center;z-index:1}
+.lg-box{background:var(--c1);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:20px 16px;position:relative;overflow:hidden}
+.lg-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 3s linear infinite}
+.f-lbl{font-size:7px;letter-spacing:3px;color:var(--mut);text-transform:uppercase;margin-bottom:6px;display:block;font-family:'Orbitron',sans-serif}
+.inp-wrap{position:relative;margin-bottom:12px}
+.c-inp{width:100%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.06);border-left:2.5px solid var(--red);border-radius:8px;padding:12px 12px 12px 42px;color:#fff;font-family:'Share Tech Mono',monospace;font-size:13px;transition:.2s}
+.c-inp:focus{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.3)}
+.c-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:14px}
+.btn{width:100%;border:none;border-radius:9px;padding:13px;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;margin-top:8px;font-size:10px}
+.btn:active{transform:scale(.98)}
+.btn img{width:15px;height:15px;border-radius:3px;object-fit:cover;opacity:.85}
+.btn-red{background:#222;color:#fff;box-shadow:0 4px 18px rgba(255,255,255,.08)}
+.btn-pu{background:#111;border:1px solid rgba(255,255,255,.2)!important;color:#fff}
+.err{color:var(--red);font-size:9px;text-align:center;margin-top:8px;display:none;padding:8px;background:rgba(255,255,255,.07);border-radius:7px;border:1px solid rgba(255,255,255,.15);letter-spacing:1px;font-family:'Orbitron',sans-serif}
+
+/* MAIN APP */
+#APP{background:var(--bg);z-index:5}
+.app-inner{display:flex;flex-direction:column;height:100%;position:relative;z-index:1;overflow:hidden}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.98);border-bottom:1px solid var(--bd);flex-shrink:0;position:relative;overflow:hidden}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 4s linear infinite}
+.tb-logo{display:flex;align-items:center;gap:9px}
+.tb-av{width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid var(--red);cursor:pointer;flex-shrink:0}
+.tb-av img{width:100%;height:100%;object-fit:cover}
+.tb-title{font-size:11px;font-weight:900;letter-spacing:3px;color:#fff;font-family:'Orbitron',sans-serif}
+.tb-online{display:flex;align-items:center;gap:4px;font-size:7px;color:#fff;letter-spacing:1px}
+.online-dot{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff;animation:blink 2s ease-in-out infinite}
+.tb-right{display:flex;gap:7px;align-items:center}
+.tb-ic-btn{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.5);font-size:12px;transition:.2s;flex-shrink:0}
+
+/* PAGES */
+.page{display:none;flex:1;overflow-y:auto;padding:13px;padding-bottom:calc(var(--nav) + 8px);animation:fadeUp .22s ease}
+.page.on{display:block}
+.page::-webkit-scrollbar{width:2px}
+.page::-webkit-scrollbar-thumb{background:var(--red3);border-radius:2px}
+
+/* Chat page special */
+#pgChat{flex-direction:column;padding:0;padding-bottom:0}
+#pgChat.on{display:flex}
+
+/* WELCOME */
+.welcome{background:linear-gradient(135deg,#111,#1a1a1a,#222);border-radius:18px;padding:18px;margin-bottom:13px;position:relative;overflow:hidden}
+.welcome::before{content:'';position:absolute;top:0;right:0;width:130px;height:130px;background:rgba(255,255,255,.03);border-radius:50%;transform:translate(35%,-35%)}
+.welcome::after{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);animation:scan 3s linear infinite}
+.wc{position:relative;z-index:1}
+.wc-hey{font-size:9px;color:rgba(255,255,255,.55);letter-spacing:2px;margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.wc-hey img{width:12px;height:12px;border-radius:2px;object-fit:cover}
+.wc-name{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:#fff;margin-bottom:4px}
+.wc-role{display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:3px 10px;font-size:9px;color:rgba(255,255,255,.65);margin-bottom:14px}
+.wc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.wc-stat{background:rgba(0,0,0,.22);border-radius:11px;padding:10px 6px;text-align:center;cursor:pointer;transition:.2s}
+.wc-stat:active{transform:scale(.96)}
+.wc-stat img{width:18px;height:18px;border-radius:4px;object-fit:cover;margin-bottom:4px}
+.wc-val{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;color:#fff}
+.wc-lbl{font-size:7px;color:rgba(255,255,255,.35);letter-spacing:1px;margin-top:1px}
+
+.sec-t{font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--red);margin:14px 0 9px;display:flex;align-items:center;gap:7px}
+.sec-t::before{content:'';width:2.5px;height:12px;background:var(--red);border-radius:2px;flex-shrink:0;box-shadow:0 0 5px var(--red)}
+.sec-t img{width:13px;height:13px;border-radius:3px;object-fit:cover;opacity:.8}
+
+.news-row{display:flex;overflow-x:auto;gap:11px;padding-bottom:4px;scroll-snap-type:x mandatory;scrollbar-width:none;margin-bottom:13px}
+.news-row::-webkit-scrollbar{display:none}
+.news-card{flex:0 0 82%;height:170px;border-radius:16px;overflow:hidden;position:relative;scroll-snap-align:center;border:1px solid var(--bd);cursor:pointer;flex-shrink:0}
+.news-card video,.news-card img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.45)}
+.news-ov{position:absolute;bottom:0;left:0;right:0;padding:13px;background:linear-gradient(to top,rgba(0,0,0,.92),transparent)}
+.news-t1{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:#fff;margin-bottom:2px}
+.news-t2{font-size:8px;color:#999;text-transform:uppercase;letter-spacing:1px}
+
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.qcard{background:var(--c1);border:1px solid var(--bd);border-radius:14px;padding:13px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.qcard::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 5s linear infinite}
+.qcard:active{transform:scale(.97)}
+.qcard.full{grid-column:span 2}
+.qc-hdr{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.qc-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;background:rgba(255,255,255,.08)}
+.qc-ico img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.qc-lbl{font-size:8px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;font-family:'Orbitron',sans-serif}
+.qc-val{font-size:14px;font-weight:700;font-family:'Orbitron',sans-serif;margin-top:1px;color:#fff}
+.qc-sub{font-size:8px;color:var(--mut);display:flex;align-items:center;gap:4px}
+
+/* ATTACK PAGE */
+.atk-hdr{background:var(--c1);border:1px solid var(--bd);border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:9px;margin-bottom:13px;position:relative;overflow:hidden}
+.atk-hdr::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 2.5s linear infinite}
+.atk-ring{width:76px;height:76px;border-radius:50%;border:2.5px solid var(--red);overflow:hidden;box-shadow:0 0 22px rgba(255,255,255,.25);animation:pulse 2s ease-in-out infinite}
+.atk-ring img{width:100%;height:100%;object-fit:cover}
+.atk-uname{font-family:'Orbitron',sans-serif;font-size:19px;font-weight:900;letter-spacing:3px;text-shadow:0 0 12px rgba(255,255,255,.2)}
+.role-badge{padding:4px 12px;border-radius:20px;font-size:8px;font-weight:700;letter-spacing:1px;font-family:'Orbitron',sans-serif}
+.rb-member{background:rgba(102,102,102,.18);color:var(--mut);border:1px solid rgba(102,102,102,.3)}
+.rb-reseller{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15)}
+.rb-admin{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15)}
+.rb-owner{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.atk-exp{font-size:9px;color:var(--mut);display:flex;align-items:center;gap:5px}
+.vid-card{background:var(--c1);border:1px solid var(--bd);border-radius:14px;overflow:hidden;margin-bottom:13px}
+.vid-card img{width:100%;height:130px;object-fit:cover;display:block;filter:brightness(.6)}
+.atk-panel{background:var(--c1);border:1px solid var(--bd);border-radius:14px;padding:15px;margin-bottom:13px;position:relative;overflow:hidden}
+.atk-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:scan 4s linear infinite}
+.tab-row{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--bd);border-radius:8px;overflow:hidden;margin-bottom:13px}
+.tab-b{padding:11px 7px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:none;background:transparent;color:var(--mut);font-size:8px;font-weight:700;letter-spacing:1px;font-family:'Orbitron',sans-serif;transition:all .2s;position:relative}
+.tab-b:first-child{border-right:1px solid var(--bd)}
+.tab-b img{width:13px;height:13px;border-radius:3px;object-fit:cover;opacity:.35}
+.tab-b.ton{background:rgba(255,255,255,.05);color:#fff}
+.tab-b.ton img{opacity:1}
+.tab-b.ton::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:#fff;box-shadow:0 0 4px #fff}
+.f-lbl2{font-size:8px;letter-spacing:3px;color:#fff;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;font-family:'Orbitron',sans-serif;font-weight:700}
+.f-lbl2 img{width:12px;height:12px;border-radius:2px;object-fit:cover;opacity:.7}
+.tgt-wrap{display:flex;align-items:center;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:12px;gap:9px;margin-bottom:16px}
+.tgt-ico{color:#fff;font-size:16px;flex-shrink:0}
+.tgt-inp{flex:1;background:transparent;border:none;outline:none;color:#fff;font-family:'Share Tech Mono',monospace;font-size:14px}
+.tgt-inp::placeholder{color:rgba(255,255,255,.15)}
+
+/* BUG DROPDOWN - HITAM PUTIH */
+.bug-dd-wrap{position:relative;margin-bottom:14px}
+.bug-dd-selected{width:100%;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:13px 14px;color:#fff;font-family:'Share Tech Mono',monospace;font-size:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.2s}
+.bug-dd-selected.open{background:rgba(30,30,30,.8);border-color:#fff}
+.bug-dd-selected-txt{display:flex;align-items:center;gap:8px;color:#ccc}
+.bug-dd-selected-txt i{color:#fff;font-size:12px}
+.bug-dd-arrow{transition:transform .25s;color:#fff;font-size:10px;flex-shrink:0}
+.bug-dd-selected.open .bug-dd-arrow{transform:rotate(180deg)}
+.bug-dd-list{position:absolute;top:calc(100% + 3px);left:0;width:100%;background:rgba(0,0,0,.98);border:1px solid rgba(255,255,255,.2);border-radius:8px;overflow:hidden;max-height:0;opacity:0;transition:max-height .3s ease,opacity .2s ease;z-index:300;box-shadow:0 10px 30px rgba(0,0,0,.8)}
+.bug-dd-list.show{max-height:280px;opacity:1;overflow-y:auto}
+.bug-dd-list::-webkit-scrollbar{width:3px}
+.bug-dd-list::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+.bug-dd-item{padding:13px 16px;color:#999;font-family:'Share Tech Mono',monospace;font-size:12px;cursor:pointer;transition:all .15s;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px;position:relative}
+.bug-dd-item:last-child{border-bottom:none}
+.bug-dd-item:active,.bug-dd-item:hover{background:rgba(255,255,255,.08);color:#ccc}
+.bug-dd-item.sel{background:rgba(255,255,255,.1);border-left:2px solid #fff;color:#fff}
+.bug-dd-item i{color:#fff;font-size:13px;flex-shrink:0}
+.bug-dd-item-name{flex:1}
+.bug-dd-item-tag{font-size:9px;color:#555;letter-spacing:.5px;flex-shrink:0}
+.bug-dd-item.sel .bug-dd-item-tag{color:#888}
+
+/* SENDER */
+.sndr-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.sp-btn{border-radius:8px;padding:11px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:1px solid var(--bd);background:rgba(0,0,0,.4);transition:all .2s;font-family:'Orbitron',sans-serif}
+.sp-btn.sp-on{border-color:#fff;background:rgba(255,255,255,.05);box-shadow:0 0 10px rgba(255,255,255,.1)}
+.sp-btn:active{transform:scale(.97)}
+.sp-name{font-size:7px;font-weight:700;letter-spacing:2px;color:var(--mut)}
+.sp-btn.sp-on .sp-name{color:#fff}
+.sp-cnt{font-size:9px;color:var(--mut)}
+.sp-btn.sp-on .sp-cnt{color:rgba(255,255,255,.55)}
+.launch-btn{width:100%;background:#222;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:16px;color:#fff;font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;letter-spacing:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 20px rgba(255,255,255,.08);transition:all .25s;position:relative;overflow:hidden}
+.launch-btn::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);animation:scan 2s linear infinite}
+.launch-btn:active{transform:scale(.98)}
+.launch-btn img{width:18px;height:18px;border-radius:4px;object-fit:cover;opacity:.9}
+/* SUCCESS BAR - HIJAU TETAP */
+.suc-bar{display:none;margin-top:12px;background:rgba(0,40,0,.45);border:1.5px solid rgba(0,200,0,.4);border-radius:9px;padding:12px 14px;align-items:center;gap:10px;animation:fadeUp .22s ease}
+.suc-bar.show{display:flex}
+.suc-ring{width:25px;height:25px;border-radius:50%;border:1.5px solid var(--gr);display:flex;align-items:center;justify-content:center;color:var(--gr);font-size:13px;flex-shrink:0}
+.suc-chk{width:19px;height:19px;background:var(--gr);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#000;font-size:11px;flex-shrink:0}
+.suc-txt{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:700;color:var(--gr);letter-spacing:.5px}
+.suc-det{font-size:9px;color:rgba(0,200,0,.4);margin-top:2px}
+
+/* INFO PAGE */
+.info-empty{text-align:center;padding:38px 20px;color:var(--mut)}
+.info-empty i{font-size:38px;display:block;margin-bottom:11px;opacity:.2;color:#fff}
+.info-empty p{font-size:10px;letter-spacing:2px;font-family:'Orbitron',sans-serif}
+.notif-card{background:var(--c1);border:1px solid var(--bd);border-radius:13px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.notif-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:scan 5s linear infinite}
+.notif-meta{font-size:8px;color:var(--mut);margin-bottom:6px;display:flex;align-items:center;gap:5px;font-family:'Orbitron',sans-serif}
+.notif-meta i{color:#fff}
+.notif-msg{font-size:13px;color:var(--txt);line-height:1.6;font-family:'Rajdhani',sans-serif}
+
+/* CHAT PAGE */
+#pgChat{overflow:hidden}
+.chat-header{padding:10px 13px 8px;flex-shrink:0;border-bottom:1px solid var(--bd);background:rgba(0,0,0,.8)}
+.chat-body-wrap{flex:1;overflow-y:auto;padding:11px 13px;display:flex;flex-direction:column;gap:8px;padding-bottom:70px}
+.chat-body-wrap::-webkit-scrollbar{width:2px}
+.chat-body-wrap::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+.msg-w{display:flex;flex-direction:column;max-width:82%}
+.msg-w.me{align-self:flex-end;align-items:flex-end}
+.msg-w.them{align-self:flex-start;align-items:flex-start}
+.bubble{padding:9px 12px;border-radius:12px;font-size:12px;line-height:1.5;word-break:break-word;font-family:'Rajdhani',sans-serif;font-weight:500}
+.msg-w.me .bubble{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;border-bottom-right-radius:2px}
+.msg-w.them .bubble{background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.04);color:#ccc;border-bottom-left-radius:2px}
+.msg-meta{font-size:8px;color:var(--mut);margin-top:2px}
+.chat-input-area{flex-shrink:0;padding:9px 13px 11px;background:rgba(0,0,0,.97);border-top:1px solid var(--bd);display:flex;gap:7px;align-items:center}
+.chat-inp{flex:1;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:10px 12px;color:#fff;font-size:12px;outline:none;font-family:'Share Tech Mono',monospace;transition:.2s}
+.chat-inp:focus{border-color:rgba(255,255,255,.35)}
+.chat-snd{width:38px;height:38px;border-radius:8px;background:#222;border:1px solid rgba(255,255,255,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;flex-shrink:0}
+.chat-snd:active{transform:scale(.97)}
+.no-msg{text-align:center;padding:40px 20px;color:var(--mut);font-size:10px;letter-spacing:2px;font-family:'Orbitron',sans-serif}
+
+/* PROFILE */
+.prof-hdr{background:linear-gradient(135deg,#111,#1a1a1a,#222);border-radius:16px;padding:20px;text-align:center;margin-bottom:13px;position:relative;overflow:hidden}
+.prof-hdr::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);animation:scan 3s linear infinite}
+.prof-hdr::after{content:'';position:absolute;top:0;right:0;width:100px;height:100px;background:rgba(255,255,255,.02);border-radius:50%;transform:translate(30%,-30%)}
+.prof-av{width:78px;height:78px;border-radius:50%;overflow:hidden;border:2.5px solid rgba(255,255,255,.1);margin:0 auto 10px;position:relative;z-index:1}
+.prof-av img{width:100%;height:100%;object-fit:cover}
+.prof-online{position:absolute;bottom:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--bg);box-shadow:0 0 6px #fff}
+.prof-name{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;letter-spacing:2px;margin-bottom:7px;position:relative;z-index:1}
+.prof-badge-wrap{position:relative;z-index:1}
+.prof-detail{background:var(--c1);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:11px}
+.prof-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.prof-row:last-child{border-bottom:none}
+.pr-lbl{font-size:8px;color:var(--mut);text-transform:uppercase;letter-spacing:1px;font-family:'Orbitron',sans-serif}
+.pr-val{font-size:12px;color:#fff;font-family:'Share Tech Mono',monospace;text-align:right;max-width:58%;word-break:break-all}
+.logout-btn{width:100%;background:#111;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:13px;color:#fff;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.logout-btn:active{transform:scale(.98)}
+
+/* SENDER PAGE */
+.sndr-page-sec{background:var(--c1);border:1px solid var(--bd);border-radius:14px;padding:15px;margin-bottom:11px;position:relative;overflow:hidden}
+.sndr-page-sec::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:scan 5s linear infinite}
+.sps-title{font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:2px;color:#fff;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.sps-title::before{content:'';width:2.5px;height:12px;background:#fff;border-radius:2px;flex-shrink:0}
+.sps-title img{width:12px;height:12px;border-radius:3px;object-fit:cover;opacity:.8}
+.sndr-inp{width:100%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.06);border-left:2.5px solid #fff;border-radius:8px;padding:11px 12px;color:#fff;font-family:'Share Tech Mono',monospace;font-size:13px;margin-bottom:10px;outline:none;transition:.2s}
+.sndr-inp:focus{border-color:rgba(255,255,255,.4)}
+.sndr-inp::placeholder{color:rgba(255,255,255,.1)}
+.gen-btn{width:100%;background:#1a1a1a;border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:13px;color:#fff;font-family:'Orbitron',sans-serif;font-size:9px;font-weight:700;letter-spacing:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(255,255,255,.05)}
+.gen-btn img{width:14px;height:14px;border-radius:3px;object-fit:cover}
+.gen-btn:active{transform:scale(.98)}
+.pair-box{display:none;margin-top:12px;background:rgba(0,0,0,.8);border:1.5px solid #fff;border-radius:12px;padding:18px;text-align:center}
+.pair-lbl{font-family:'Orbitron',sans-serif;font-size:7px;letter-spacing:3px;color:var(--mut);margin-bottom:10px}
+.pair-code-row{display:flex;gap:5px;justify-content:center;margin-bottom:11px}
+.pair-digit{width:30px;height:38px;background:rgba(255,255,255,.06);border:1.5px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:15px;font-weight:900;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.4)}
+.pair-hint{font-size:8px;color:var(--mut);margin-bottom:4px}
+.pair-copy-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);color:#fff;padding:7px 14px;border-radius:7px;cursor:pointer;font-size:9px;font-family:'Orbitron',sans-serif;display:inline-flex;align-items:center;gap:6px;font-weight:700;margin-bottom:10px}
+.pair-steps{background:rgba(255,255,255,.04);border-left:2px solid rgba(255,255,255,.15);padding:10px;border-radius:0 6px 6px 0;text-align:left;font-size:9px;color:var(--mut);line-height:1.8}
+.pair-timer{font-family:'Orbitron',sans-serif;font-size:8px;color:var(--mut);margin-top:8px}
+.pair-timer span{color:#fff;font-weight:700}
+.sndr-item{background:rgba(0,0,0,.5);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:9px}
+.si-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.si-num{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px}
+.si-num i{color:#fff;font-size:11px}
+.si-badge{background:rgba(255,255,255,.12);color:#fff;padding:3px 8px;border-radius:20px;font-size:7px;font-weight:600;letter-spacing:.5px}
+.si-del{width:100%;background:#222;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:9px;color:#fff;font-family:'Orbitron',sans-serif;font-size:8px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px}
+.no-sndr{text-align:center;padding:28px;color:var(--mut)}
+.no-sndr i{font-size:34px;display:block;margin-bottom:9px;opacity:.2;color:#fff}
+.no-sndr p{font-size:9px;letter-spacing:2px;font-family:'Orbitron',sans-serif}
+
+/* BOTTOM NAV */
+.bot-nav{height:var(--nav);background:rgba(0,0,0,.98);border-top:1px solid var(--bd);display:flex;flex-shrink:0;backdrop-filter:blur(16px);position:relative;z-index:10}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;color:var(--mut);font-size:7px;letter-spacing:1px;font-family:'Orbitron',sans-serif;cursor:pointer;transition:all .2s;padding:0;position:relative}
+.nav-ic{opacity:.3;transition:all .2s}
+.nav-ic img{width:20px;height:20px;border-radius:4px;object-fit:cover}
+.nav-btn.act{color:#fff}
+.nav-btn.act .nav-ic{opacity:1}
+.nav-bar{height:2px;width:14px;border-radius:2px;background:transparent;margin-top:2px;transition:all .2s}
+.nav-btn.act .nav-bar{background:#fff;box-shadow:0 0 5px #fff}
+
+/* SPINNER & TOAST */
+.spin-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:13px}
+.spin-ov.show{display:flex}
+.spinner{width:42px;height:42px;border:2.5px solid rgba(255,255,255,.08);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+.spin-lbl{font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:4px;color:rgba(255,255,255,.4)}
+.toast{position:fixed;top:14px;right:14px;padding:11px 16px;border-radius:10px;font-size:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5);transform:translateX(320px);transition:all .3s cubic-bezier(.68,-.55,.265,1.55);z-index:9999;border:1px solid rgba(255,255,255,.06);font-family:'Share Tech Mono',monospace;max-width:240px}
+.toast.show{transform:translateX(0)}
+.t-ok{background:#0a0a0a;border:1px solid rgba(0,255,0,.3);color:#00ff00}
+.t-er{background:#0a0a0a;border:1px solid rgba(255,255,255,.2);color:#fff}
+.t-in{background:#0a0a0a;border:1px solid rgba(255,255,255,.2);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="LS" class="scr on">
+  <div class="ld-ring"><img src="https://files.catbox.moe/p724zj.png" alt="DV"></div>
+  <div class="ld-title orb">TREX LIGHT</div>
+  <div class="ld-bar-bg"><div class="ld-bar" id="ldBar"></div></div>
+  <div class="ld-st" id="ldSt">INITIALIZING...</div>
+</div>
+
+<!-- OPENING -->
+<div id="OS" class="scr">
+  <video id="oVid" playsinline src="https://files.catbox.moe/lmiwng.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
+  <button class="skip-btn" onclick="skipOpen()">SKIP ›</button>
+</div>
+
+<!-- LOGIN -->
+<div id="LGS" class="scr">
+  <div class="lg-wrap">
+    <div class="lg-hero">
+      <img src="https://files.catbox.moe/vcyvku.png" alt="">
+      <div class="lg-hero-txt">
+        <div class="orb" style="font-size:18px;font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 16px rgba(255,255,255,.3)">Trex Light</div>
+        <div style="font-size:8px;color:rgba(255,255,255,.3);letter-spacing:3px;margin-top:3px">ADVANCED PAYLOAD INJECTION</div>
+      </div>
+    </div>
+    <div class="lg-box">
+      <label class="f-lbl">USERNAME</label>
+      <div class="inp-wrap"><i class="fa-solid fa-user c-ico"></i><input class="c-inp" type="text" id="usnInp" placeholder="enter username" autocomplete="off"></div>
+      <label class="f-lbl">PASSWORD</label>
+      <div class="inp-wrap" style="margin-bottom:0"><i class="fa-solid fa-lock c-ico"></i><input class="c-inp" type="password" id="passInp" placeholder="enter password"></div>
+      <button class="btn btn-red" onclick="doLogin()"><img src="https://files.catbox.moe/yvwcpm.png" alt=""> LOGIN ACCESS</button>
+      <a href="https://t.me/@voidCreate_accBOT" target="_blank" class="btn btn-pu" style="text-decoration:none"><img src="https://files.catbox.moe/f2y6cw.png" alt=""> CREATE ACCOUNT</a>
+      <div class="err" id="lgErr">⚠ ACCESS DENIED — INVALID CREDENTIALS</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="APP" class="scr">
+  <div class="app-inner">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="tb-logo">
+        <div class="tb-av" onclick="goPage('profile')"><img src="https://files.catbox.moe/p724zj.png" alt="" id="tbAv"></div>
+        <div>
+          <div class="tb-title">TrexLight</div>
+          <div class="tb-online"><span class="online-dot"></span> SYSTEM ONLINE</div>
+        </div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-ic-btn" onclick="goPage('info')"><i class="fa-solid fa-bell"></i></div>
+        <div class="tb-ic-btn" onclick="goPage('profile')" style="overflow:hidden;padding:0"><img src="https://files.catbox.moe/p724zj.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:7px" id="tbAvTop"></div>
+      </div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div class="page on" id="pgHome">
+      <div class="welcome">
+        <div class="wc">
+          <div class="wc-hey"><img src="https://files.catbox.moe/p724zj.png" alt=""> WELCOME BACK,</div>
+          <div class="wc-name" id="wcName">OPERATOR</div>
+          <div class="wc-role" id="wcRole"><i class="fa-solid fa-shield-halved"></i> MEMBER</div>
+          <div class="wc-stats">
+            <div class="wc-stat"><img src="https://files.catbox.moe/oxjr18.png" alt=""><div class="wc-val" id="wOnline">0</div><div class="wc-lbl">ONLINE</div></div>
+            <div class="wc-stat" onclick="goPage('sender')"><img src="https://files.catbox.moe/lfb1x4.png" alt=""><div class="wc-val" id="wConn">0</div><div class="wc-lbl">SENDER</div></div>
+            <div class="wc-stat" onclick="goPage('attack')"><img src="https://files.catbox.moe/yvwcpm.png" alt=""><div class="wc-val">BUG</div><div class="wc-lbl">ATTACK</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec-t"><img src="https://files.catbox.moe/lox2oq.png" alt=""> LATEST UPDATE</div>
+      <div class="news-row">
+        <div class="news-card"><video autoplay muted loop playsinline src="https://files.catbox.moe/7vum0r.mp4"></video><div class="news-ov"><div class="news-t1">TrexLight</div><div class="news-t2">by @Fathin · v2</div></div></div>
+        <div class="news-card" onclick="window.open('https://t.me/voidBROSS','_blank')"><img src="https://files.catbox.moe/vcyvku.png"alt=""><div class="news-ov"><div class="news-t1">CONTACT OWNER</div><div class="news-t2">@razzganteng12</div></div></div>
+        <div class="news-card" onclick="window.open('https://t.me/+EzbvZjx7zTkwNjBl','_blank')"><img src="https://files.catbox.moe/glbu18.png" alt=""><div class="news-ov"><div class="news-t1">OFFICIAL CHANNEL</div><div class="news-t2">Join sekarang</div></div></div>
+      </div>
+      <div class="sec-t"><img src="https://files.catbox.moe/isfw9e.png" alt=""> QUICK ACCESS</div>
+      <div class="qgrid">
+        <div class="qcard"><div class="qc-hdr"><div class="qc-ico"><img src="https://files.catbox.moe/oxjr18.png" alt=""></div><div><div class="qc-lbl">Role</div><div class="qc-val" id="hRole">MEMBER</div></div></div></div>
+        <div class="qcard"><div class="qc-hdr"><div class="qc-ico"><img src="https://files.catbox.moe/lox2oq.png" alt=""></div><div><div class="qc-lbl">Expired</div><div class="qc-val" id="hExp" style="font-size:11px">PERMANENT</div></div></div></div>
+        <div class="qcard" onclick="goPage('attack')"><div class="qc-hdr"><div class="qc-ico"><img src="https://files.catbox.moe/lfb1x4.png" alt=""></div><div><div class="qc-lbl">Attack</div><div class="qc-val">BUG TOOL</div></div></div><div class="qc-sub"><i class="fa-solid fa-arrow-right" style="color:#fff;font-size:10px"></i> Tap to attack</div></div>
+        <div class="qcard" onclick="goPage('sender')"><div class="qc-hdr"><div class="qc-ico"><img src="https://files.catbox.moe/8uevu0.png" alt=""></div><div><div class="qc-lbl">Sender</div><div class="qc-val" id="hSndr">0 Active</div></div></div><div class="qc-sub"><i class="fa-solid fa-arrow-right" style="color:#fff;font-size:10px"></i> Manage</div></div>
+        <div class="qcard full" onclick="window.open('https://t.me/+EzbvZjx7zTkwNjBl','_blank')"><div class="qc-hdr"><div class="qc-ico"><img src="https://files.catbox.moe/f2y6cw.png" alt=""></div><div><div class="qc-lbl">Official Channel</div><div class="qc-val">JOIN CHANNEL</div></div></div><div class="qc-sub"><i class="fa-brands fa-telegram" style="color:#fff"></i> Latest updates</div></div>
+      </div>
+    </div>
+
+    <!-- ATTACK PAGE -->
+    <div class="page" id="pgAttack">
+      <div class="atk-hdr">
+        <div class="atk-ring"><img src="https://files.catbox.moe/p724zj.png" alt="KP"></div>
+        <div class="atk-uname orb" id="atkUser">OPERATOR</div>
+        <div class="role-badge rb-member" id="atkRole">MEMBER</div>
+        <div class="atk-exp"><i class="fa-solid fa-calendar-days" style="color:#fff"></i><span id="atkExp">EXP: PERMANENT</span></div>
+      </div>
+      <div class="vid-card"><img src="https://files.catbox.moe/vcyvku.png" alt="TrexLight" onerror="this.src='https://files.catbox.moe/vcyvku.png'"></div>
+      <div class="atk-panel">
+        <div class="tab-row">
+          <button class="tab-b ton" id="tabN" onclick="swTab('n')"><img src="https://files.catbox.moe/8uevu0.png" alt=""> BUG NOMOR</button>
+          <button class="tab-b" id="tabG" onclick="swTab('g')"><img src="https://files.catbox.moe/adb0f8.png" alt=""> BUG GROUP</button>
+        </div>
+
+        <!-- NOMOR PANEL -->
+        <div id="pN">
+          <div class="f-lbl2"><img src="https://files.catbox.moe/8uevu0.png" alt=""> TARGET NUMBER</div>
+          <div class="tgt-wrap"><i class="fa-solid fa-mobile-screen-button tgt-ico"></i><input class="tgt-inp" type="tel" id="tNum" placeholder="+628xxxxxxxxx"></div>
+
+          <div class="f-lbl2"><img src="https://files.catbox.moe/lfb1x4.png" alt=""> SELECT PAYLOAD BUG</div>
+          <!-- DROPDOWN -->
+          <div class="bug-dd-wrap" id="ddWrapN">
+            <div class="bug-dd-selected" id="ddSelN" onclick="toggleDD('n')">
+              <div class="bug-dd-selected-txt"><i class="fa-solid fa-circle-xmark"></i><span id="ddLabelN">FC INVISIBLE ƒ [RAWAN KENON]</span></div>
+              <i class="fa-solid fa-chevron-down bug-dd-arrow" id="ddArrN"></i>
+            </div>
+            <div class="bug-dd-list" id="ddListN">
+            </div>
+          </div>
+
+          <div class="f-lbl2"><img src="https://files.catbox.moe/xyjnhv.png" alt=""> SENDER</div>
+          <div class="sndr-row">
+            <button class="sp-btn" id="spPN" onclick="selSndr('private')"><div class="sp-name">SENDER PRIVATE</div><div class="sp-cnt" id="spPNt">0 Active</div></button>
+            <button class="sp-btn sp-on" id="spGN" onclick="selSndr('global')"><div class="sp-name">SENDER GLOBAL</div><div class="sp-cnt" id="spGNt">1 Active</div></button>
+          </div>
+          <button class="launch-btn" onclick="doSend()"><img src="https://files.catbox.moe/yvwcpm.png" alt=""> LAUNCH ATTACK</button>
+          <div class="suc-bar" id="sucN">
+            <div class="suc-ring"><i class="fa-regular fa-circle-check"></i></div>
+            <div class="suc-chk"><i class="fa-solid fa-check"></i></div>
+            <div><div class="suc-txt">Berhasil mengirim bug!</div><div class="suc-det" id="sucND"></div></div>
+          </div>
+        </div>
+
+        <!-- GROUP PANEL -->
+        <div id="pG" style="display:none">
+          <div class="f-lbl2"><img src="https://files.catbox.moe/adb0f8.png" alt=""> TARGET GROUP LINK</div>
+          <div class="tgt-wrap"><i class="fa-solid fa-link tgt-ico"></i><input class="tgt-inp" type="url" id="tLink" placeholder="https://chat.whatsapp.com/xxx"></div>
+
+          <div class="f-lbl2"><img src="https://files.catbox.moe/lfb1x4.png" alt=""> SELECT PAYLOAD BUG GROUP</div>
+          <div class="bug-dd-wrap" id="ddWrapG">
+            <div class="bug-dd-selected" id="ddSelG" onclick="toggleDD('g')">
+              <div class="bug-dd-selected-txt"><i class="fa-solid fa-circle-xmark"></i><span id="ddLabelG">DELAY GROUP ƒ [BEBAS SPAM]</span></div>
+              <i class="fa-solid fa-chevron-down bug-dd-arrow" id="ddArrG"></i>
+            </div>
+            <div class="bug-dd-list" id="ddListG"></div>
+          </div>
+
+          <div class="f-lbl2"><img src="https://files.catbox.moe/xyjnhv.png" alt=""> SENDER</div>
+          <div class="sndr-row">
+            <button class="sp-btn" id="spPG" onclick="selSndr('private')"><div class="sp-name">SENDER PRIVATE</div><div class="sp-cnt" id="spPGt">0 Active</div></button>
+            <button class="sp-btn sp-on" id="spGG" onclick="selSndr('global')"><div class="sp-name">SENDER GLOBAL</div><div class="sp-cnt" id="spGGt">1 Active</div></button>
+          </div>
+          <button class="launch-btn" onclick="doSendG()"><img src="https://files.catbox.moe/yvwcpm.png" alt=""> LAUNCH ATTACK</button>
+          <div class="suc-bar" id="sucG">
+            <div class="suc-ring"><i class="fa-regular fa-circle-check"></i></div>
+            <div class="suc-chk"><i class="fa-solid fa-check"></i></div>
+            <div><div class="suc-txt">Berhasil mengirim bug!</div><div class="suc-det" id="sucGD"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INFO PAGE -->
+    <div class="page" id="pgInfo">
+      <div class="sec-t"><img src="https://files.catbox.moe/dojf3i.png" alt=""> NOTIFIKASI ADMIN</div>
+      <div id="infoList"><div class="info-empty"><i class="fa-regular fa-bell"></i><p>Belum ada notifikasi</p></div></div>
+    </div>
+
+    <!-- CHAT PAGE -->
+    <div class="page" id="pgChat">
+      <div class="chat-header">
+        <div class="sec-t" style="margin:4px 0 0"><img src="https://files.catbox.moe/rsaxsk.png" alt=""> GLOBAL CHAT · <span id="chatOnline" style="color:var(--mut)">-- ONLINE</span></div>
+      </div>
+      <div class="chat-body-wrap" id="chatBody"><div class="no-msg">NO MESSAGES YET...</div></div>
+      <div class="chat-input-area">
+        <input class="chat-inp" type="text" id="chatInp" placeholder="Type message..." maxlength="200">
+        <button class="chat-snd" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+
+    <!-- PROFILE PAGE -->
+    <div class="page" id="pgProfile">
+      <div class="prof-hdr">
+        <div class="prof-av" style="position:relative"><img src="https://files.catbox.moe/p724zj.png" alt="" id="profAv"><div class="prof-online"></div></div>
+        <div class="prof-name orb" id="profName">OPERATOR</div>
+        <div class="prof-badge-wrap"><div class="role-badge rb-member" id="profBadge">MEMBER</div></div>
+      </div>
+      <div class="prof-detail">
+        <div class="prof-row"><span class="pr-lbl">Username</span><span class="pr-val" id="pUsn">-</span></div>
+        <div class="prof-row"><span class="pr-lbl">Role</span><span class="pr-val" id="pRole">-</span></div>
+        <div class="prof-row"><span class="pr-lbl">Status</span><span class="pr-val" id="pStatus">-</span></div>
+        <div class="prof-row"><span class="pr-lbl">Expired</span><span class="pr-val" id="pExp">-</span></div>
+        <div class="prof-row"><span class="pr-lbl">Registered</span><span class="pr-val" id="pReg">-</span></div>
+        <div class="prof-row"><span class="pr-lbl">TG Username</span><span class="pr-val" id="pTg">-</span></div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> LOGOUT SYSTEM</button>
+    </div>
+
+    <!-- SENDER PAGE -->
+    <div class="page" id="pgSender">
+      <div class="sndr-page-sec">
+        <div class="sps-title"><img src="https://files.catbox.moe/8uevu0.png" alt=""> ADD SENDER DEVICE</div>
+        <label class="f-lbl" style="margin-bottom:6px;font-family:'Orbitron',sans-serif;font-size:7px;color:var(--mut);letter-spacing:2px">NOMOR WHATSAPP SENDER</label>
+        <input class="sndr-inp" type="tel" id="sndNumInp" placeholder="+628xxxxxxxxxx">
+        <button class="gen-btn" onclick="genPair()"><img src="https://files.catbox.moe/bjehzs.png" alt=""> GENERATE 8-DIGIT PAIRING CODE</button>
+        <div class="pair-box" id="pairBox">
+          <div class="pair-lbl">8-DIGIT PAIRING CODE</div>
+          <div class="pair-code-row" id="pairDigits"></div>
+          <button class="pair-copy-btn" onclick="copyPair()"><i class="fa-solid fa-copy"></i> COPY CODE</button>
+          <div class="pair-steps"><b style="color:#fff"><i class="fa-solid fa-list-check"></i> Langkah:</b><br>1. Buka <b>WhatsApp</b><br>2. Menu → <b>Perangkat Tertaut</b><br>3. <b>Tautkan Nomor Telepon</b><br>4. Masukkan kode di atas<br>5. Selesai ✅</div>
+          <div class="pair-timer">Berlaku <span id="pairCd">120</span>s</div>
+        </div>
+      </div>
+      <div class="sndr-page-sec">
+        <div class="sps-title"><img src="https://files.catbox.moe/oxjr18.png" alt=""> REGISTERED SENDERS</div>
+        <div id="sndrList"><div class="no-sndr"><i class="fa-solid fa-inbox"></i><p>NO SENDER REGISTERED</p></div></div>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border-left:2px solid rgba(255,255,255,.15);padding:10px;border-radius:0 7px 7px 0;font-size:8px;color:var(--mut);line-height:1.8;margin-bottom:10px">⚠ Fitur ini adalah SIMULASI — tidak ada koneksi nyata ke WhatsApp server</div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bot-nav">
+      <button class="nav-btn act" id="navHome" onclick="goPage('home')"><div class="nav-ic"><img src="https://files.catbox.moe/isfw9e.png" alt=""></div>HOME<div class="nav-bar"></div></button>
+      <button class="nav-btn" id="navAttack" onclick="goPage('attack')"><div class="nav-ic"><img src="https://files.catbox.moe/lfb1x4.png" alt=""></div>ATTACK<div class="nav-bar"></div></button>
+      <button class="nav-btn" id="navInfo" onclick="goPage('info')"><div class="nav-ic"><img src="https://files.catbox.moe/dojf3i.png" alt=""></div>INFO<div class="nav-bar"></div></button>
+      <button class="nav-btn" id="navChat" onclick="goPage('chat')"><div class="nav-ic"><img src="https://files.catbox.moe/rsaxsk.png" alt=""></div>CHATS<div class="nav-bar"></div></button>
+      <button class="nav-btn" id="navProfile" onclick="goPage('profile')"><div class="nav-ic"><img src="https://files.catbox.moe/oxjr18.png" alt=""></div>PROFILE<div class="nav-bar"></div></button>
+    </div>
+  </div>
+</div>
+
+<div class="spin-ov" id="spinOv"><div class="spinner"></div><div class="spin-lbl">LAUNCHING ATTACK...</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// FIREBASE
+var FB={apiKey:"AIzaSyCprnYDoT2CHu3JipYDhLwtRSsG0l7MRJU",databaseURL:"https://darkvoid-chat-default-rtdb.asia-southeast1.firebasedatabase.app/"};
+firebase.initializeApp(FB);var DB=firebase.database();
+
+// STATE
+var _user=null,_data=null,_ov=null,_pairTimer=null;
+var _sndrType='global',_globalCnt=1;
+var _selBug='FC INVISIBLE',_selBugG='DELAY GROUP';
+
+// PAYLOAD LISTS
+var BUGS_N=[
+  {name:'FC INVISIBLE',tag:'[RAWAN KENON]'},
+  {name:'BLANK ANDRO',tag:'[RAWAN KENON]'},
+  {name:'FC INVISIBLE IOS',tag:'[RAWAN KENON]'},
+  {name:'DELAY INVISIBLE BY THIN',tag:'[BEBAS SPAM]'},
+  {name:'DELAY×DRAIN KUOTA',tag:'[BEBAS SPAM]'},
+  {name:'CR4SH IOS',tag:'[BEBAS SPAM]'},
+  {name:'BULDOZER',tag:'[BEBAS SPAM]'},
+  {name:'DELAY INVISIBLE',tag:'[BEBAS SPAM]'},
+  {name:'FREZZE DELAY',tag:'[BEBAS SPAM]'},
+  {name:'DELAY ANDRO & IOS',tag:'[BEBAS SPAM]'},
+  {name:'CRASH UI',tag:'[BEBAS SPAM]'},
+  {name:'CRASH INFINITY',tag:'[BEBAS SPAM]'},
+  {name:'BLANK CLICK',tag:'[BEBAS SPAM]'},
+  {name:'BLANK NO CLICK',tag:'[BEBAS SPAM]'},
+  {name:'DELAY INVIS 2',tag:'[BEBAS SPAM]'},
+  {name:'DELAY INVIS 3',tag:'[BEBAS SPAM]'},
+  {name:'FORCE CLOSE',tag:'[BEBAS SPAM]'},
+  {name:'KIL KUOTA C1',tag:'[BEBAS SPAM]'}
+];
+var BUGS_G=[
+  {name:'DELAY GROUP',tag:'[BEBAS SPAM]'},
+  {name:'BLANK GROUP',tag:'[RAWAN KENON]'},
+  {name:'CRASH GROUP',tag:'[BEBAS SPAM]'},
+  {name:'FREZZER GROUP',tag:'[BEBAS SPAM]'},
+  {name:'KILL GROUP',tag:'[BEBAS SPAM]'},
+  {name:'DELAY INVIS GROUP',tag:'[BEBAS SPAM]'},
+  {name:'FORCE CLOSE GROUP',tag:'[BEBAS SPAM]'}
+];
+
+// BUILD DROPDOWN
+function buildDD(){
+  var mn=document.getElementById('ddListN');
+  mn.innerHTML=BUGS_N.map(function(b,i){
+    return'<div class="bug-dd-item'+(i===0?' sel':'')+'" data-idx="'+i+'" data-type="n" onclick="pickBug(this)">'
+      +'<i class="fa-solid fa-circle-xmark"></i>'
+      +'<span class="bug-dd-item-name">'+b.name+' ƒ</span>'
+      +'<span class="bug-dd-item-tag">'+b.tag+'</span>'
+    +'</div>';
+  }).join('');
+  var mg=document.getElementById('ddListG');
+  mg.innerHTML=BUGS_G.map(function(b,i){
+    return'<div class="bug-dd-item'+(i===0?' sel':'')+'" data-idx="'+i+'" data-type="g" onclick="pickBug(this)">'
+      +'<i class="fa-solid fa-circle-xmark"></i>'
+      +'<span class="bug-dd-item-name">'+b.name+' ƒ</span>'
+      +'<span class="bug-dd-item-tag">'+b.tag+'</span>'
+    +'</div>';
+  }).join('');
+}
+
+function toggleDD(t){
+  var listEl=document.getElementById(t==='n'?'ddListN':'ddListG');
+  var selEl=document.getElementById(t==='n'?'ddSelN':'ddSelG');
+  var wasOpen=listEl.classList.contains('show');
+  closeAllDD();
+  if(!wasOpen){listEl.classList.add('show');selEl.classList.add('open');}
+}
+function closeAllDD(){
+  ['ddListN','ddListG'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('show');});
+  ['ddSelN','ddSelG'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('open');});
+}
+function pickBug(el){
+  var t=el.getAttribute('data-type');
+  var idx=parseInt(el.getAttribute('data-idx'));
+  var bugs=t==='n'?BUGS_N:BUGS_G;
+  var b=bugs[idx];
+  var listId=t==='n'?'ddListN':'ddListG';
+  var labelId=t==='n'?'ddLabelN':'ddLabelG';
+  document.querySelectorAll('#'+listId+' .bug-dd-item').forEach(function(o){o.classList.remove('sel');});
+  el.classList.add('sel');
+  var label=b.name+' ƒ'+(b.tag?' '+b.tag:'');
+  document.getElementById(labelId).textContent=label;
+  if(t==='n')_selBug=b.name;
+  else _selBugG=b.name;
+  closeAllDD();
+}
+document.addEventListener('click',function(e){if(!e.target.closest('.bug-dd-wrap'))closeAllDD();});
+
+// FIREBASE
+function fbFindUser(usn,pass,cb){
+  DB.ref('dv_users').orderByChild('usn').equalTo(usn).once('value',function(snap){
+    var d=snap.val();if(!d){cb(null,null);return;}
+    var keys=Object.keys(d);
+    for(var i=0;i<keys.length;i++){var u=d[keys[i]];if(u.pass===pass&&u.status==='active'){cb(keys[i],u);return;}}
+    cb(null,null);
+  });
+}
+
+// SESSION
+function saveSess(u){localStorage.setItem('dv_s',JSON.stringify({usn:u.usn,pass:u.pass}));}
+function clearSess(){localStorage.removeItem('dv_s');}
+function getSess(){try{return JSON.parse(localStorage.getItem('dv_s')||'null');}catch(e){return null;}}
+function getSndrs(){try{return JSON.parse(localStorage.getItem('dv_snd')||'[]');}catch(e){return[];}}
+function saveSndrs(s){localStorage.setItem('dv_snd',JSON.stringify(s));}
+
+// SCREENS
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(function(s){s.classList.remove('on');});
+  document.getElementById(id).classList.add('on');
+}
+
+// LOADING
+var _ls=['INITIALIZING...','LOADING MODULES...','CONNECTING FIREBASE...','READY.'],_lsi=0;
+var _lp=0,_lBar=document.getElementById('ldBar');
+var _liv=setInterval(function(){
+  _lp+=3;_lBar.style.width=_lp+'%';
+  if(_lp%25===0&&_lsi<_ls.length-1){_lsi++;document.getElementById('ldSt').textContent=_ls[_lsi];}
+  if(_lp>=100){
+    clearInterval(_liv);
+    var s=getSess();
+    if(s){document.getElementById('usnInp').value=s.usn;document.getElementById('passInp').value=s.pass;}
+    showScr('LGS');
+  }
+},40);
+
+// OPENING
+function gotoOpen(){
+  showScr('OS');_ov=document.getElementById('oVid');
+  _ov.muted=false;_ov.volume=1;_ov.currentTime=0;
+  var pr=_ov.play();if(pr)pr.catch(function(){_ov.muted=true;_ov.play().catch(function(){});});
+  _ov.onended=gotoApp;
+  setTimeout(function(){if(document.getElementById('OS').classList.contains('on'))gotoApp();},18000);
+}
+function skipOpen(){if(_ov){_ov.pause();_ov.src='';_ov.load();}gotoApp();}
+
+function gotoApp(){
+  showScr('APP');
+  buildDD();
+  fillUI();updateStats();updateGlobal();setInterval(updateGlobal,3600000);
+  loadChat();loadInfo();
+  goPage('home');
+}
+
+function fillUI(){
+  if(!_data)return;
+  var u=_data.usn,r=_data.role||'MEMBER',e=_data.expired||'PERMANENT',reg=_data.registered||'-';
+  document.getElementById('wcName').textContent=u.toUpperCase();
+  document.getElementById('wcRole').innerHTML='<i class="fa-solid fa-shield-halved"></i> '+r;
+  document.getElementById('hRole').textContent=r;
+  document.getElementById('hExp').textContent=e;
+  document.getElementById('atkUser').textContent=u.toUpperCase();
+  document.getElementById('atkRole').textContent=r;
+  document.getElementById('atkRole').className='role-badge rb-'+r.toLowerCase();
+  document.getElementById('atkExp').textContent='EXP: '+e;
+  document.getElementById('profName').textContent=u.toUpperCase();
+  document.getElementById('profBadge').textContent=r;
+  document.getElementById('profBadge').className='role-badge rb-'+r.toLowerCase();
+  document.getElementById('pUsn').textContent=u;
+  document.getElementById('pRole').textContent=r;
+  document.getElementById('pStatus').textContent=_data.status==='active'?'✅ ACTIVE':'❌ EXPIRED';
+  document.getElementById('pExp').textContent=e;
+  document.getElementById('pReg').textContent=reg;
+  document.getElementById('pTg').textContent=_data.tg_username?'@'+_data.tg_username:'-';
+  updateSndUI();
+}
+function updateStats(){
+  DB.ref('dv_users').once('value',function(snap){
+    var d=snap.val()||{};
+    document.getElementById('wOnline').textContent=Object.values(d).filter(function(u){return u&&u.status==='active';}).length;
+  });
+  var s=getSndrs();document.getElementById('wConn').textContent=s.length;document.getElementById('hSndr').textContent=s.length+' Active';
+}
+function updateGlobal(){
+  _globalCnt=Math.floor(Math.random()*15)+1;
+  var t=_globalCnt+' Active';
+  ['spGNt','spGGt'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=t;});
+}
+
+// LOGIN
+function doLogin(){
+  var u=document.getElementById('usnInp').value.trim(),p=document.getElementById('passInp').value.trim();
+  var err=document.getElementById('lgErr');err.style.display='none';
+  if(!u||!p){err.textContent='⚠ Isi username & password!';err.style.display='block';return;}
+  fbFindUser(u,p,function(key,ud){
+    if(ud){_user=u;_data=ud;saveSess({usn:u,pass:p});gotoOpen();}
+    else{err.textContent='⚠ ACCESS DENIED — INVALID CREDENTIALS';err.style.display='block';}
+  });
+}
+document.getElementById('passInp').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+function doLogout(){_user=null;_data=null;clearSess();document.getElementById('usnInp').value='';document.getElementById('passInp').value='';showScr('LGS');toast('Logged out','in');}
+
+// TAB
+function swTab(t){
+  document.getElementById('tabN').classList.toggle('ton',t==='n');
+  document.getElementById('tabG').classList.toggle('ton',t==='g');
+  document.getElementById('pN').style.display=t==='n'?'block':'none';
+  document.getElementById('pG').style.display=t==='g'?'block':'none';
+}
+
+// SEND
+function doSend(){
+  var t=document.getElementById('tNum').value.trim();
+  if(!t){document.getElementById('tNum').style.borderColor='rgba(255,255,255,.6)';setTimeout(function(){document.getElementById('tNum').style.borderColor='';},1500);return;}
+  document.getElementById('sucN').classList.remove('show');
+  document.getElementById('spinOv').classList.add('show');
+  setTimeout(function(){
+    document.getElementById('spinOv').classList.remove('show');
+    document.getElementById('sucND').textContent=_selBug+' → '+t;
+    document.getElementById('sucN').classList.add('show');
+    document.getElementById('tNum').value='';
+  },1500);
+}
+function doSendG(){
+  var t=document.getElementById('tLink').value.trim();
+  if(!t){document.getElementById('tLink').style.borderColor='rgba(255,255,255,.6)';setTimeout(function(){document.getElementById('tLink').style.borderColor='';},1500);return;}
+  document.getElementById('sucG').classList.remove('show');
+  document.getElementById('spinOv').classList.add('show');
+  setTimeout(function(){
+    document.getElementById('spinOv').classList.remove('show');
+    document.getElementById('sucGD').textContent=_selBugG+' → '+t;
+    document.getElementById('sucG').classList.add('show');
+    document.getElementById('tLink').value='';
+  },1500);
+}
+
+// SENDER
+function selSndr(t){
+  _sndrType=t;
+  document.getElementById('spPN').classList.toggle('sp-on',t==='private');
+  document.getElementById('spGN').classList.toggle('sp-on',t==='global');
+  document.getElementById('spPG').classList.toggle('sp-on',t==='private');
+  document.getElementById('spGG').classList.toggle('sp-on',t==='global');
+}
+function updateSndUI(){
+  var s=getSndrs(),t=s.length+' Active';
+  ['spPNt','spPGt'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=t;});
+  document.getElementById('wConn').textContent=s.length;
+  document.getElementById('hSndr').textContent=s.length+' Active';
+}
+function renderSndrs(){
+  var s=getSndrs(),c=document.getElementById('sndrList');
+  if(!s.length){c.innerHTML='<div class="no-sndr"><i class="fa-solid fa-inbox"></i><p>NO SENDER REGISTERED</p></div>';return;}
+  c.innerHTML=s.map(function(x,i){return'<div class="sndr-item"><div class="si-top"><div class="si-num"><i class="fa-brands fa-whatsapp"></i>'+x.num+'</div><div class="si-badge"><i class="fa-solid fa-circle" style="font-size:5px"></i> ONLINE</div></div><div style="font-size:8px;color:var(--mut)"><i class="fa-regular fa-calendar"></i> Connected: '+x.added+'</div><button class="si-del" onclick="delSndr('+i+')"><i class="fa-solid fa-trash"></i> REMOVE SENDER</button></div>';}).join('');
+}
+function delSndr(i){if(!confirm('Hapus sender?'))return;var s=getSndrs();s.splice(i,1);saveSndrs(s);renderSndrs();updateSndUI();toast('Sender dihapus','in');}
+function genPair(){
+  var num=document.getElementById('sndNumInp').value.trim();
+  if(!num){toast('Masukkan nomor dulu!','er');return;}
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code='';
+  for(var i=0;i<8;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+  var dEl=document.getElementById('pairDigits');dEl.innerHTML='';
+  for(var j=0;j<code.length;j++){var d=document.createElement('div');d.className='pair-digit';d.textContent=code[j];dEl.appendChild(d);}
+  document.getElementById('pairBox').style.display='block';
+  document.getElementById('pairBox').dataset.code=code;
+  DB.ref('dv_pairs').push({num:num,code:code,created:Date.now(),status:'pending'});
+  var cd=120;document.getElementById('pairCd').textContent=cd;
+  if(_pairTimer)clearInterval(_pairTimer);
+  _pairTimer=setInterval(function(){
+    cd--;var el=document.getElementById('pairCd');if(el)el.textContent=cd;
+    if(cd<=0){
+      clearInterval(_pairTimer);
+      var s=getSndrs();
+      if(!s.find(function(x){return x.num===num;})){s.push({num:num,added:new Date().toISOString().split('T')[0]});saveSndrs(s);renderSndrs();updateSndUI();}
+      document.getElementById('pairBox').style.display='none';document.getElementById('sndNumInp').value='';
+      toast('✅ Sender '+num+' connected!','ok');
+    }
+  },1000);
+}
+function copyPair(){
+  var code=document.getElementById('pairBox').dataset.code||'';
+  if(!code)return;
+  if(navigator.clipboard)navigator.clipboard.writeText(code).then(function(){toast('✅ Disalin: '+code,'ok');});
+  else{var i=document.createElement('input');i.value=code;document.body.appendChild(i);i.select();document.execCommand('copy');document.body.removeChild(i);toast('Disalin: '+code,'ok');}
+}
+
+// INFO
+function loadInfo(){
+  DB.ref('dv_broadcast').orderByChild('ts').limitToLast(20).on('value',function(snap){
+    var d=snap.val(),c=document.getElementById('infoList');
+    if(!d){c.innerHTML='<div class="info-empty"><i class="fa-regular fa-bell"></i><p>Belum ada notifikasi</p></div>';return;}
+    c.innerHTML=Object.values(d).reverse().map(function(x){return'<div class="notif-card"><div class="notif-meta"><i class="fa-solid fa-bullhorn"></i> ADMIN · '+x.time+'</div><div class="notif-msg">'+esc(x.msg)+'</div></div>';}).join('');
+  });
+}
+
+// CHAT
+function loadChat(){
+  DB.ref('chat').orderByChild('t').limitToLast(50).on('value',function(snap){
+    var d=snap.val(),msgs=[];if(d)Object.values(d).forEach(function(m){msgs.push(m);});renderChat(msgs);
+  });
+}
+function sendChat(){
+  var inp=document.getElementById('chatInp'),msg=inp.value.trim();
+  if(!msg||!_user)return;
+  DB.ref('chat').push({usn:_user,msg:msg,t:Date.now()});inp.value='';
+}
+function renderChat(msgs){
+  var c=document.getElementById('chatBody');
+  if(!msgs.length){c.innerHTML='<div class="no-msg">NO MESSAGES YET...</div>';return;}
+  c.innerHTML=msgs.map(function(m){
+    var isMe=m.usn===_user;
+    var time=new Date(m.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    return'<div class="msg-w '+(isMe?'me':'them')+'"><div class="bubble">'+esc(m.msg)+'</div><div class="msg-meta">'+(isMe?'':esc(m.usn)+' · ')+time+'</div></div>';
+  }).join('');
+  c.scrollTop=c.scrollHeight;
+}
+function updateChatOnline(){
+  DB.ref('dv_users').once('value',function(snap){
+    var d=snap.val()||{};
+    var n=Object.values(d).filter(function(u){return u&&u.status==='active';}).length;
+    var el=document.getElementById('chatOnline');if(el)el.textContent=n+' ONLINE';
+  });
+}
+document.getElementById('chatInp').addEventListener('keydown',function(e){if(e.key==='Enter')sendChat();});
+
+// NAV
+var _pgMap={home:'pgHome',attack:'pgAttack',info:'pgInfo',chat:'pgChat',profile:'pgProfile',sender:'pgSender'};
+var _navMap={home:'navHome',attack:'navAttack',info:'navInfo',chat:'navChat',profile:'navProfile'};
+function goPage(n){
+  Object.values(_pgMap).forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    el.classList.remove('on');
+    el.style.display='none';
+  });
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('act');});
+  var pgEl=document.getElementById(_pgMap[n]);
+  if(pgEl){
+    pgEl.style.display=(n==='chat')?'flex':'block';
+    pgEl.classList.add('on');
+  }
+  if(_navMap[n]){var nb=document.getElementById(_navMap[n]);if(nb)nb.classList.add('act');}
+  if(n==='sender')renderSndrs();
+  if(n==='chat'){updateChatOnline();setTimeout(function(){var cb=document.getElementById('chatBody');if(cb)cb.scrollTop=cb.scrollHeight;},100);}
+  if(n==='info')loadInfo();
+}
+
+// TOAST
+var _tT=null;
+function toast(msg,type){
+  var t=document.getElementById('toast');t.textContent=msg;
+  t.className='toast show '+(type==='ok'?'t-ok':type==='er'?'t-er':'t-in');
+  if(_tT)clearTimeout(_tT);_tT=setTimeout(function(){t.classList.remove('show');},2500);
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
